@@ -94,9 +94,8 @@ edit control hidden, and shows a "Read-Only Remote Owner Audit" badge.
 
 ## Scope and placeholders
 
-Payments are **logged**, not processed: no gateway, escrow or deposit holding. QR codes, PDFs, photo uploads and
-the NIRA check are simulated. The regulatory deposit-custody footer from the white-label SoW is intentionally
-not here (this app has no deposits); build it as a fixed component outside the brand system when that product exists.
+Payments are **logged**, not processed: no gateway. QR codes, PDFs, photo uploads and
+the NIRA check are simulated. 
 
 ## Where to go next
 
