@@ -8,12 +8,12 @@ export const garb = u => u.garb || 0;
 export const base = u => u.rent + u.svc + garb(u);
 export const tot = (u, s) => (u.fx !== undefined ? u.fx : base(u) + water(u, s));
 // the variable part of an invoice (water, adjustments)
-export const extra = (u, s) => (u.status === 'paid' ? u.paid : tot(u, s)) - base(u);
+export const extra = (u, s) => (u.status === 'paid' ? u.paid : tot(u, s)) - (u.pre ? 0 : base(u));
 export const perOf = (u, s) => u.per || s.period;
 
 // ---- pay-date scheduling (tenants settle into their own routine) ----
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const parsePer = p => { const [m, y] = String(p).split(' '); return { mi: Math.max(0, MON.indexOf(m)), y: +y || 2026 }; };
+export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const parsePer = p => { const [m, y] = String(p).split(' '); return { mi: Math.max(0, MON.indexOf(m)), y: +y || 2026 }; };
 export const lastDay = per => { const { mi, y } = parsePer(per); return new Date(y, mi + 1, 0).getDate(); };
 export const nextPer = per => { const { mi, y } = parsePer(per); const d = new Date(y, mi + 1, 1); return MON[d.getMonth()] + ' ' + d.getFullYear(); };
 export const ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
@@ -33,10 +33,11 @@ export const stats = (s, pid = 'all') => {
   const billed = o.reduce((a, u) => a + (u.status === 'paid' ? u.paid : tot(u, s)), 0);
   const col = o.filter(u => u.status === 'paid').reduce((a, u) => a + u.paid, 0);
   const ox = s.exp.filter(e => pid === 'all' || e.pid === pid).reduce((a, e) => a + e.amt, 0);
-  return { n: us.length, o: o.length, billed, col, out: billed - col, ox, noi: col - ox, tk: s.tix.filter(t => t.st !== 'Resolved' && (pid === 'all' || ids.has(t.unit))) };
+  const advs = o.flatMap(u => u.adv || []), adv = advs.reduce((a, x) => a + x.amt, 0), pcr = o.reduce((a, u) => a + (u.pc || 0), 0);
+  return { n: us.length, o: o.length, billed, col, adv, advN: advs.length, pcr, out: billed - col, ox, noi: col - ox, tk: s.tix.filter(t => t.st !== 'Resolved' && (pid === 'all' || ids.has(t.unit))) };
 };
 
-export const dtl = u => u.status === 'paid' ? 'Paid ' + (u.pd || 'this month') : u.status === 'due' ? 'Due in ' + (u.due || 2) + ' days' : u.status === 'overdue' ? u.days + ' days overdue' : 'Vacant ' + (u.vac || 0) + ' days';
+export const dtl = u => u.status === 'paid' ? (u.adv && u.adv.length ? 'Prepaid to ' + u.adv[u.adv.length - 1].per : 'Paid ' + (u.pd || 'this month')) : u.pre && u.status === 'due' ? 'Rent prepaid · water due' : u.status === 'due' ? 'Due in ' + (u.due || 2) + ' days' : u.status === 'overdue' ? u.days + ' days overdue' : 'Vacant ' + (u.vac || 0) + ' days';
 
 // ---- property scope (shared property selector) ----
 export const curPf = (s, allowAll = true) => (s.props.some(p => p.id === s.pf) ? s.pf : allowAll ? 'all' : (s.props[0] && s.props[0].id));

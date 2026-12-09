@@ -36,6 +36,7 @@ function TaxSidebar() {
       <div className="tl"><span>Annual Net Rental Cashflow</span><span>{UGX(t.N)}</span></div>
       <div className="tl" style={{ border: 0 }}><span><b>Indicative URA Rental Tax</b></span><span style={{ color: 'var(--accent-text)', fontSize: '1.05rem' }}>{UGX(t.tax)}</span></div>
       <p className="hint">{t.ind ? `12% × (${UGX(t.G)} − UGX 2,820,000 exempt threshold) = 12% × ${UGX(t.base)}. URA taxes individual landlords on gross rent; expense tracking monitors true building cashflow.` : `30% × net rental income, with allowable expenses capped at 50% of gross rent = 30% × ${UGX(t.base)}.`}</p>
+      {t.st.adv > 0 && <p className="hint" data-testid="tax-adv">UGX {t.st.adv.toLocaleString('en-US')} was received in advance for later months ({t.st.advN} unit-months). It is shown separately and is not in this estimate, which uses regular monthly rent. Confirm the treatment with your tax advisor.</p>}
       <p className="hint">Indicative URA rental tax estimate based on annualized ledger entries. Confirm final filing with your tax advisor.</p></div>
     <div className="card"><h3 style={{ marginTop: 0 }}>Share with accountant</h3>
       <p>Give your external accountant or URA tax agent a secure, read-only link to this fiscal year’s rent roll, expense receipts, and Section 24 audit log.</p>
@@ -50,7 +51,7 @@ export default function Billing() {
   const ro = s.role === 'D', pf = curPf(s), q = s.bq.toLowerCase(), f = s.bf;
   const o = unitsIn(s, pf).filter(u => u.t).filter(u => !q || (u.id + ' ' + u.t + ' ' + s.rec.filter(r => r.unit === u.id).map(r => r.no + ' ' + r.ref).join(' ')).toLowerCase().includes(q));
   const xs = s.exp.map((e, i) => ({ e, i })).filter(x => inPf(expPid(s, x.e), pf)).filter(x => !q || (x.e.c + ' ' + x.e.n).toLowerCase().includes(q));
-  const lastReceipt = id => s.rec.filter(r => r.unit === id).pop();
+  const lastReceipt = id => s.rec.filter(r => r.unit === id && r.kind !== 'DEPOSIT').pop();
   return <>
     <h2>Billing & ledger</h2><p className="lede">{ro ? 'Read-only view of the owner’s ledger. Nothing here can be edited.' : 'Invoices and external payments are logged here. Money never moves through the software.'}</p>
     <PropertyPicker />
@@ -68,7 +69,7 @@ export default function Billing() {
           <tbody>{o.length ? o.map(u => { const t = u.status === 'paid' ? u.paid : tot(u, s); return (
             <tr key={u.id}><td>{u.id}</td><td>{u.t}</td><td className="num">{UGX(u.rent)}</td><td className="num">{UGX(u.svc)}</td><td className="num">{UGX(garb(u))}</td><td className="num">{UGX(extra(u, s))}</td><td className="num">{UGX(t)}</td>
               <td><StatusBadge u={u} /><PayBadge u={u} />{u.proof && <> <span className="badge b-a">Proof uploaded</span></>}</td>
-              <td>{u.status === 'paid' ? <button className="btn alt sm" onClick={() => setModal(<ReceiptModal no={lastReceipt(u.id).no} />)}>Receipt</button> : ro ? null : <button className="btn sm" onClick={() => setModal(<PayModal id={u.id} />)}>Record Payment</button>}</td></tr>); }) : <tr><td colSpan="9">No matching records</td></tr>}
+              <td>{u.status === 'paid' ? <>{lastReceipt(u.id) && <button className="btn alt sm" onClick={() => setModal(<ReceiptModal no={lastReceipt(u.id).no} />)}>Receipt</button>}{!ro && <> <button className="btn alt sm" onClick={() => setModal(<PayModal id={u.id} />)}>Record advance</button></>}</> : ro ? null : <button className="btn sm" onClick={() => setModal(<PayModal id={u.id} />)}>Record Payment</button>}</td></tr>); }) : <tr><td colSpan="9">No matching records</td></tr>}
           </tbody></table></div></>}
       {f !== 'inc' && <>
         <h3>Building costs</h3>

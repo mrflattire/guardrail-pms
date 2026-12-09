@@ -43,7 +43,7 @@ src/components/BrandEditor.jsx   shared by onboarding and Settings → Brand App
 ```
 src/
   main.jsx  App.jsx  store.jsx  config.js  styles.css
-  lib/        data.js (state + sample data) · calc.js (all money maths) · brand.js · logo.js
+  lib/        data.js (state + sample data) · calc.js (all money maths) · rent.js (schedule, payment plan, waterfall) · payflow.js · brand.js · logo.js
   components/ ui.jsx · brand.jsx · BrandEditor.jsx · modals.jsx · MeterTable.jsx
   screens/    one file per screen (Observer.jsx holds the read-only gallery and audit log)
 ```
@@ -87,6 +87,41 @@ with calls to a payment adapter, and replace `approve / decline` with signed web
 long random invite and sponsor tokens (stored hashed), prompts only to an OTP-verified number with rate limits, whole-shilling integers,
 an append-only ledger, webhook amount checks, and written confirmation of the licensing position with Bank of Uganda counsel.
 
+## Advance rent, move-in bundle and deposit
+
+Anyone can pay **any number of months** (1 to 24, up to the lease end): at move-in, mid-lease, by the tenant, by a sponsor, or recorded by the landlord.
+All the rules live in `src/lib/rent.js` (pure functions, covered by `tests/rent.test.js`).
+
+- **Move-in bundle.** Assign Tenant defaults to **3 months advance rent + a 1-month security deposit** (the Kampala standard).
+  1, 6 and Custom months stay selectable. The deposit is editable but **capped at one month's rent** (Section 30(2)).
+  A summary shows advance rent, deposit and **Total due at move-in** as separate lines.
+- **Deposit.** For now it goes **to the landlord** like any payment, clearly marked as the deposit, with its **own receipt** ("Security deposit receipt",
+  "not rent"). It is never counted in collected rent, NOI or the URA estimate. No escrow or holding in this demo.
+- **Advance covers all fixed lines**: rent + service charge + garbage. Variable NWSC water is never prepaid; every month still bills the meter.
+- **Rent schedule, not a flat rate.** `rentAt(u, period)` prices each month from the lease (months 1 to 12 at the lease rent, 13 to 24 after the 5% escalation).
+  A payment sums the exact scheduled months it covers.
+- **The waterfall** (`plan()` / `settle()`): the deposit (if included), then the open order, then whole future months, then any remainder (under one month)
+  stays as **prepaid credit** and comes off the next invoice. One consolidated rent receipt lists every period covered.
+- **Lease-end cap.** The stepper stops at the lease end. A "Preview the renewal year (+5%)" link lifts the cap; those months are priced at the Year 2 rate,
+  labelled "renewal year", and the dashboard asks the landlord to confirm the renewal (60 days' notice, Section 21).
+- **What changes on screen.** A green **PAID IN ADVANCE · next due 01 Mar 2027** badge, "Prepaid to Feb 2027" on the unit grid, a month list on the
+  tenant's rent order and statement, a **Prepaid credit** pill for odd amounts, and an "advance received" line under "Collected this month"
+  (this month's rent and advance cash are kept apart). Rent reminders and Auto-Rent debits pause for prepaid months; "Fast-forward" shows a prepaid month billing only water.
+- **Landlord Record Payment** takes a lump sum with an allocation preview and one consolidated receipt. Paid-up units get a **Record advance** button.
+- **Auto-Rent** can start with N months; its monthly limit applies to the regular monthly debit, not the advance.
+- **On move-out** the Tenants screen shows "Prepaid through X: refund per lease" and the deposit still held.
+
+For the final SoW: a `rent_periods` table with append-only allocations, reversal entries (a refunded advance must not leave a false rent streak:
+count a covered month toward the verified rent record only once its due date passes), refunds of unused months and the deposit on exit, a stored
+per-lease price schedule, wallet transaction and daily limits for large advances (ask the payment partner), and the tax treatment of advance rent
+(shown separately here; confirm with a tax advisor).
+
+## Tests
+
+```bash
+npm test     # vitest + jsdom: money rules (tests/rent.test.js), end-to-end screens (tests/flows.test.jsx), regression (tests/regression.test.jsx)
+```
+
 ## Diaspora Observer
 
 A read-only owner view: Overview, Ledger, Photos and an Audit log. It reuses the owner screens with every
@@ -94,9 +129,9 @@ edit control hidden, and shows a "Read-Only Remote Owner Audit" badge.
 
 ## Scope and placeholders
 
-Payments are **logged**, not processed: no gateway, escrow or deposit holding. QR codes, PDFs, photo uploads and
-the NIRA check are simulated. The regulatory deposit-custody footer from the white-label SoW is intentionally
-not here (this app has no deposits); build it as a fixed component outside the brand system when that product exists.
+Payments are **logged or simulated**, not processed: no gateway and no escrow. The security deposit is received by the landlord and only labelled and receipted separately here.
+QR codes, PDFs, photo uploads and the NIRA check are simulated. The regulatory deposit-custody footer from the white-label SoW is intentionally
+not here (deposits are not held in custody yet); build it as a fixed component outside the brand system when escrow is added.
 
 ## Where to go next
 

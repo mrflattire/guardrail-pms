@@ -98,3 +98,4 @@ h1{font-weight:700;font-size:1.9rem;margin:0 0 .4em;line-height:1.15}.hint{font-
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:.4rem}
 .demo-sim{border:1px dashed var(--amber);background:var(--amberbg);border-radius:10px;padding:.7rem .9rem;margin:.8rem 0;font-size:.85rem}.demo-sim .row{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
 .trust{font-size:.82rem;color:var(--mute);margin:.8rem 0 0}
+.plan{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .9rem;margin:.6rem 0}.mp{margin:.6rem 0}.mp .pills{margin:.3rem 0}.lnk:disabled{opacity:.5}

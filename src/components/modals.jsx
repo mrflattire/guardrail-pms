@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../store.jsx';
-import { UGX, tot, water, occ, getU, reconcile, ratio, pay, propOf, scUnits, curPf, garb } from '../lib/calc.js';
+import { UGX, tot, water, occ, getU, reconcile, ratio, propOf, scUnits, curPf, garb } from '../lib/calc.js';
+import { plan, settle, defPo, perFromDate, depositCap, dueDate, nextDueOf } from '../lib/rent.js';
 import PropertyForm from './PropertyForm.jsx';
 import { SCC, wid } from '../lib/data.js';
-import { Qr, Stmt, Var, StatusBadge } from './ui.jsx';
+import { Qr, Stmt, Var, StatusBadge, Pill } from './ui.jsx';
 import { DocHeader, PoweredBy, Msg } from './brand.jsx';
 import { PLATFORM } from '../config.js';
 import { receiptLink, inviteLink } from '../lib/brand.js';
@@ -11,26 +12,31 @@ import { receiptLink, inviteLink } from '../lib/brand.js';
 export const MsgModal = ({ title, to, text }) => { const { s } = useApp(); return <><h3>{title}</h3><p className="lede">{to} · Sender ID {s.set.sid}</p><Msg text={text} /></>; };
 
 export function ReceiptModal({ no }) {
-  const { s, say } = useApp(); const r = s.rec.find(x => x.no === no); const c = s.set, b = s.brand;
+  const { s, say, setModal } = useApp(); const r = s.rec.find(x => x.no === no); const c = s.set, b = s.brand;
   if (!r) return null;
-  const first = (r.t || 'tenant').split(' ')[0];
+  const first = (r.t || 'tenant').split(' ')[0], dep = r.kind === 'DEPOSIT', multi = !dep && r.covers && r.covers.length > 1, depRec = r.dno && s.rec.find(x => x.no === r.dno);
   return <>
     <div className="doc"><DocHeader />
-      <div className="docb"><b>OFFICIAL RENT RECEIPT {r.no}</b><br /><small>Section 24, Landlord and Tenant Act, 2022</small><hr />
-        {propOf(s, r.unit).name}, Unit {r.unit} · {r.t}<br />Period: {r.period}<br />Amount: <b>{UGX(r.amt)}</b><br />Payment ref: {r.ref}{r.by && <><br />Paid by: <b>{r.by.name}</b> ({r.by.rel || 'sponsor'}) on behalf of {r.t}</>}</div>
+      <div className="docb"><b>{dep ? 'SECURITY DEPOSIT RECEIPT' : 'OFFICIAL RENT RECEIPT'} {r.no}</b><br /><small>{dep ? 'Security deposit, capped at one month’s rent (Section 30(2), Landlord and Tenant Act, 2022)' : 'Section 24, Landlord and Tenant Act, 2022'}</small><hr />
+        {propOf(s, r.unit).name}, Unit {r.unit} · {r.t}<br />{dep ? 'Held for: the tenancy deposit' : <>Period: {r.period}{multi && ' · advance rent'}</>}<br />{dep ? 'Deposit' : 'Amount'}: <b>{UGX(r.amt)}</b><br />Payment ref: {r.ref}{r.by && <><br />Paid by: <b>{r.by.name}</b> ({r.by.rel || 'sponsor'}) on behalf of {r.t}</>}
+        {dep && <><br /><b>This is a security deposit, not rent.</b> It is held by {c.co} and returned under the tenancy agreement.</>}
+        {multi && <table style={{ marginTop: '.5rem' }}><tbody>{r.lines.map(l => <tr key={l.per}><td>{l.per}</td><td>{l.kind === 'advance' ? 'Paid in advance' : 'This month’s order'}{l.renewal ? ' · renewal year' : ''}</td><td className="num">{UGX(l.amt)}</td></tr>)}
+          {r.credit > 0 && <tr><td colSpan="2">Prepaid credit (taken off your next invoice)</td><td className="num">{UGX(r.credit)}</td></tr>}</tbody></table>}
+        {!dep && !multi && r.credit > 0 && <><br />Prepaid credit: <b>{UGX(r.credit)}</b> (taken off your next invoice)</>}</div>
       <div className="docf">
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}><Qr seed={r.no} /><div>Verify at<br /><b>{PLATFORM.domain}/r/{r.no}</b></div></div>
         <div className="issuer"><span className="badge b-g">✓ Issuer details on file</span> {b.name} · URA TIN {c.tin} · URSB {c.ursb}</div>
         <PoweredBy />
       </div></div>
+    {depRec && <p className="hint">A separate <b>security deposit receipt</b> ({depRec.no}, {UGX(depRec.amt)}) was issued. The deposit is not rent. <button className="lnk" onClick={() => setModal(<ReceiptModal no={depRec.no} />)}>View deposit receipt</button></p>}
     {r.by ? <>
       <p className="lede" style={{ margin: '.6rem 0 .2rem' }}>Message sent to {r.by.name} (the payer)</p>
-      <Msg text={`Dear ${r.by.name.split(' ')[0]}, your payment of ${UGX(r.amt)} for ${r.t} (Unit ${r.unit}) has been received. Official receipt: ${receiptLink(b, r.no)}`} />
+      <Msg text={`Dear ${r.by.name.split(' ')[0]}, your payment of ${UGX(r.amt)} for ${r.t} (Unit ${r.unit}${dep ? ', security deposit' : ''}) has been received. Official receipt: ${receiptLink(b, r.no)}`} />
       <p className="lede" style={{ margin: '.6rem 0 .2rem' }}>Message sent to the tenant</p>
       <Msg text={`Good news, ${first}! ${r.by.name} has paid ${UGX(r.amt)} for Unit ${r.unit} (${r.period}). Receipt: ${receiptLink(b, r.no)}`} />
     </> : <>
       <p className="lede" style={{ margin: '.6rem 0 .2rem' }}>Message sent to the tenant</p>
-      <Msg text={`Dear ${first}, your ${r.period} rent receipt (${UGX(r.amt)} — Unit ${r.unit}) is verified. View QR Receipt: ${receiptLink(b, r.no)}`} />
+      <Msg text={dep ? `Dear ${first}, we received your security deposit of ${UGX(r.amt)} for Unit ${r.unit}. This is a deposit, not rent. Receipt: ${receiptLink(b, r.no)}` : `Dear ${first}, your ${r.period} rent receipt (${UGX(r.amt)} — Unit ${r.unit}) is verified. View QR Receipt: ${receiptLink(b, r.no)}`} />
     </>}
     <button className="btn" onClick={() => say('PDF downloaded (demo)')}>Download PDF</button>
   </>;
@@ -59,6 +65,13 @@ export function UnitDrawer({ id }) {
     <h3>{u.id} · {u.ty}</h3>
     {u.t ? <p>{u.t} · {u.ph}<br />Lease expires in {u.lease} days <StatusBadge u={u} /></p>
       : <p>Vacant, ready to let.{s.role !== 'D' && <> <button className="btn sm" onClick={() => setModal(<AssignModal id={u.id} />)}>+ Assign Tenant</button></>}</p>}
+    {u.t && <div data-testid="unit-rent">
+      {(u.adv && u.adv.length > 0) && <div className="tl"><span>Rent paid through</span><span>{u.adv[u.adv.length - 1].per}</span></div>}
+      <div className="tl"><span>Next rent due</span><span>{nextDueOf(u, s)}</span></div>
+      {u.dep && <div className="tl"><span>Security deposit (held by landlord, not rent)</span><span>{UGX(u.dep.amt)} · {u.dep.status === 'paid' ? 'Paid' : 'Due'}</span></div>}
+      {u.pc > 0 && <div className="tl"><span>Prepaid credit</span><span>{UGX(u.pc)}</span></div>}
+      {u.rnw > 0 && <div className="tl"><span>Renewal-year months prepaid</span><span>{u.rnw}: confirm the renewal</span></div>}
+    </div>}
     <p>NWSC sub-meter {wid(u)}: {u.prev} → {u.cur} m³ ({UGX(water(u, s))})<br />Yaka meter {u.yaka} · prepaid, tenant buys tokens (reference only)</p>
     <h3>Maintenance history</h3>
     {hist.length ? hist.map(x => <div key={x.id}>{x.title} · {x.st}{x.st === 'Resolved' ? ' · ' + UGX(x.cost) : ''}</div>) : <p className="lede">None</p>}
@@ -67,15 +80,23 @@ export function UnitDrawer({ id }) {
 
 export function AssignModal({ id, embedded = false }) {
   const { s, mut, setModal, say } = useApp(); const unit = getU(s, id);
-  const [f, setF] = useState({ an: 'Ritah Nabukenya', ani: 'CM9201000XXXXX', ap: '+256 772 410 556', ae: 'Stanbic Bank, Kampala', ds: '2026-12-01', de: '2027-11-30', bc: 'Monthly', es: '5% annual renewal', rent: String(unit.rent) });
+  const [f, setF] = useState({ an: 'Ritah Nabukenya', ani: 'CM9201000XXXXX', ap: '+256 772 410 556', ae: 'Stanbic Bank, Kampala', ds: '2026-12-01', de: '2027-11-30', bc: 'Monthly', es: '5% annual renewal', rent: String(unit.rent), mm: '3', cm: '4', dep: '' });
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const rent = +f.rent || 0, changed = rent !== unit.rent;
+  // move-in bundle: advance rent (default 3 months, the Kampala standard) + a deposit capped at one month's rent
+  const n = f.mm === 'custom' ? Math.max(1, Math.min(24, Math.round(+f.cm) || 1)) : +f.mm, depAmt = f.dep === '' ? rent : Math.round(+f.dep || 0);
+  const hypo = { ...unit, rent, ds: f.ds, de: f.de, es: f.es, per: perFromDate(f.ds), fx: rent + unit.svc + garb(unit), status: 'due', t: f.an, adv: [], dep: depAmt > 0 ? { amt: depAmt, status: 'due' } : undefined };
+  const pl = plan(hypo, s, { mode: 'months', months: n }), cap = depositCap(hypo);
   const go = () => {
     if (rent <= 0) return say('Enter the monthly rent');
+    if (depAmt < 0 || depAmt > cap) return say('The deposit is capped at one month’s rent (' + UGX(cap) + ')');
+    if (!pl.ok) return say(pl.err);
     const token = Math.random().toString(36).slice(2, 8).toUpperCase();
     mut(d => {
       const x = getU(d, id);
-      Object.assign(x, { t: f.an, nin: f.ani, ph: f.ap, ds: f.ds, de: f.de, bc: f.bc, es: f.es, rent, status: 'due', due: 7, lease: 365, vac: 0, paid: 0, prev: x.cur, fx: rent + x.svc + garb(x) });
+      Object.assign(x, { t: f.an, nin: f.ani, ph: f.ap, ds: f.ds, de: f.de, bc: f.bc, es: f.es, rent, status: 'due', due: 7, lease: 365, vac: 0, paid: 0, prev: x.cur, per: perFromDate(f.ds), fx: rent + x.svc + garb(x), mm: pl.n, mi: true });
+      delete x.adv; delete x.pre; delete x.pc; delete x.rnw; delete x.proof; delete x.proofPo;
+      if (depAmt > 0) x.dep = { amt: depAmt, status: 'due' }; else delete x.dep;
       d.invites.push({ token, unit: id, tenant: f.an, status: 'sent' });
     });
     setModal(<AssignedModal id={id} token={token} />);
@@ -90,10 +111,23 @@ export function AssignModal({ id, embedded = false }) {
     <p className="hint">{changed ? `Unit default is ${UGX(unit.rent)}. This tenant will be charged ${UGX(rent)}.` : 'Matches the unit default. Change it if this tenant pays a different amount.'}</p>
     <div className="tl"><span>Service charge</span><span>{UGX(unit.svc)}</span></div>
     {garb(unit) > 0 && <div className="tl"><span>Garbage collection</span><span>{UGX(garb(unit))}</span></div>}
-    <div className="tl"><span><b>First payment</b> (rent + recurring charges)</span><span><b>{UGX(rent + unit.svc + garb(unit))}</b></span></div>
+    <div className="tl"><span><b>Each month</b> (rent + recurring charges)</span><span><b>{UGX(rent + unit.svc + garb(unit))}</b></span></div>
     <div className="split"><div><label>Lease start</label><input type="date" value={f.ds} onChange={set('ds')} /></div><div><label>Lease end</label><input type="date" value={f.de} onChange={set('de')} /></div></div>
     <label>Billing cycle</label><select value={f.bc} onChange={set('bc')}><option>Monthly</option><option>Quarterly</option><option>Bi-Annual</option></select>
     <label>Rent escalation</label><select value={f.es} onChange={set('es')}><option>5% annual renewal</option><option>None</option></select>
+    <h3>Move-in payment</h3>
+    <label>Advance rent</label>
+    <div className="pills">{[['1', '1 month'], ['3', '3 months (standard)'], ['6', '6 months'], ['custom', 'Custom']].map(([k, l]) => <Pill key={k} on={f.mm === k} onClick={() => setF({ ...f, mm: k })}>{l}</Pill>)}</div>
+    {f.mm === 'custom' && <input type="number" min="1" max="24" aria-label="Custom months" value={f.cm} onChange={set('cm')} />}
+    <label>Security deposit (UGX) · paid to the landlord, capped at 1 month’s rent</label>
+    <input type="number" aria-label="Security deposit" value={f.dep === '' ? String(rent) : f.dep} onChange={set('dep')} />
+    {depAmt > cap && <p className="err">The deposit is capped at one month’s rent ({UGX(cap)}).</p>}
+    {!pl.ok ? <p className="err">{pl.err}</p> : <div className="plan" data-testid="movein-summary">
+      <div className="tl"><span>Advance rent · {pl.label}</span><span data-testid="movein-rent">{UGX(pl.rent)}</span></div>
+      <div className="tl"><span>Security deposit · paid to the landlord, not rent</span><span data-testid="movein-dep">{UGX(pl.dep)}</span></div>
+      <div className="tl" style={{ fontSize: '1rem' }}><span><b>Total due at move-in</b></span><span data-testid="movein-total"><b>{UGX(pl.total)}</b></span></div>
+      <p className="hint">The next rent is due {dueDate(hypo, pl.nextDue)}. Water is billed monthly as used.</p>
+    </div>}
     <p><button className="btn" onClick={go}>Assign & generate agreement</button></p>
   </>;
 }
@@ -101,7 +135,7 @@ export function AssignModal({ id, embedded = false }) {
 // Shown right after assigning: confirm what was set up, then share the invite so the tenant can pay.
 export function AssignedModal({ id, token }) {
   const { s, mut, setModal, closeModal, say } = useApp(); const u = getU(s, id);
-  const link = inviteLink(s.brand, token), first = u.t.split(' ')[0];
+  const link = inviteLink(s.brand, token), first = u.t.split(' ')[0], mi = plan(u, s, defPo(u));
   const body = `Dear ${first}, ${s.brand.name} has set up your tenancy at ${propOf(s, id).name}, Unit ${u.id}. Rent is ${UGX(u.rent)} a month. Create your account and see how to pay here: ${link}`;
   const full = `[${s.brand.name}] ${body}`;
   const copy = () => { try { navigator.clipboard?.writeText(link); } catch { /* clipboard may be blocked */ } say('Invite link copied'); };
@@ -110,7 +144,9 @@ export function AssignedModal({ id, token }) {
   return <>
     <h3>✓ {u.t} assigned to {u.id}</h3>
     <div className="tl"><span>Monthly rent</span><span>{UGX(u.rent)}</span></div>
-    <div className="tl"><span>First payment (rent + recurring charges)</span><span><b>{UGX(u.fx)}</b></span></div>
+    <div className="tl"><span>Advance rent · {mi.label}</span><span>{UGX(mi.rent)}</span></div>
+    {mi.dep > 0 && <div className="tl"><span>Security deposit · paid to you, not rent</span><span>{UGX(mi.dep)}</span></div>}
+    <div className="tl"><span><b>Total due at move-in</b></span><span data-testid="assigned-total"><b>{UGX(mi.total)}</b></span></div>
     <h3>Share with {first} so they can pay</h3>
     <p className="lede">They open the link, verify their phone number, and find their rent order with Mobile Money and bank options. Payment goes straight to you.</p>
     <div className="fld"><input readOnly value={link} aria-label="Invite link" /></div>
@@ -129,14 +165,32 @@ export function AssignedModal({ id, token }) {
 
 export function PayModal({ id }) {
   const { s, mut, setModal, say } = useApp(); const u = getU(s, id);
-  const [ref, setRef] = useState(u.proofRef || 'Stanbic Ref #8821'); const [m, setM] = useState(u.proofMethod || 'Stanbic Bank');
-  const go = () => { const no = 'RV-' + (70001 + s.rec.length); mut(d => pay(d, id, ref || 'CASH', no)); setModal(<ReceiptModal no={no} />); say('Receipt sent to ' + u.t + ' via WhatsApp'); };
+  const depDue = !!(u.dep && u.dep.status === 'due');
+  const [ref, setRef] = useState(u.proofRef || 'Stanbic Ref #8821'), [m, setM] = useState(u.proofMethod || 'Stanbic Bank');
+  const [lump, setLump] = useState(String(plan(u, s, u.proofPo || defPo(u)).total || '')), [incDep, setIncDep] = useState(depDue);
+  const pl = plan(u, s, { mode: 'lump', lump, incDep });
+  const go = () => {
+    if (!pl.ok) return say(pl.err);
+    const no = 'RV-' + (70001 + s.rec.length); mut(d => settle(d, id, { mode: 'lump', lump, incDep }, ref || 'CASH', no));
+    setModal(<ReceiptModal no={no} />); say('Receipt sent to ' + u.t + ' via WhatsApp');
+  };
   return <>
-    <h3>{u.proof ? 'Review payment proof' : 'Record payment'} · {u.id}</h3><p>{u.t} · {UGX(tot(u, s))}</p>
+    <h3>{u.proof ? 'Review payment proof' : u.status === 'paid' ? 'Record advance payment' : 'Record payment'} · {u.id}</h3><p>{u.t} · {u.status === 'paid' ? 'paid up' : UGX(tot(u, s)) + ' due now'}</p>
     {u.proof && <p className="hint">The tenant uploaded proof: {u.proofMethod} · {u.proofRef}. Check it against your account or MoMo statement, then confirm.</p>}
     <label>Method</label><select value={m} onChange={e => setM(e.target.value)}>{['Stanbic Bank', 'Bank transfer', 'MTN MoMo', 'Airtel Money', 'Cash'].map(x => <option key={x}>{x}</option>)}</select>
     <label>External reference</label><input value={ref} onChange={e => setRef(e.target.value)} />
-    <p><button className="btn" onClick={go}>{u.proof ? 'Confirm & Issue Official QR Receipt' : 'Issue Official QR Receipt'}</button></p>
+    <label>Amount received (UGX)</label><input type="number" aria-label="Amount received" value={lump} onChange={e => setLump(e.target.value)} />
+    {depDue && <label className="chk" style={{ display: 'flex', gap: '.5rem', fontWeight: 400 }}><input type="checkbox" checked={incDep} onChange={e => setIncDep(e.target.checked)} /> Includes the security deposit ({UGX(u.dep.amt)})</label>}
+    <p className="hint">One lump sum is allocated oldest first: deposit, what is due now, then whole months. Anything less than a month stays as prepaid credit.</p>
+    {!pl.ok ? <p className="err" role="alert">{pl.err}</p> : <div className="plan" data-testid="alloc">
+      {pl.dep > 0 && <div className="tl"><span>Security deposit (own receipt, not rent)</span><span>{UGX(pl.dep)}</span></div>}
+      {pl.open && <div className="tl"><span>{pl.cur} · open order</span><span>{UGX(pl.curAmt)}</span></div>}
+      {pl.rows.map(r => <div key={r.per} className="tl"><span>{r.per} · paid in advance{r.renewal ? ' (renewal year)' : ''}</span><span>{UGX(r.amt)}</span></div>)}
+      {pl.credit > 0 && <div className="tl"><span>Prepaid credit (off the next invoice)</span><span>{UGX(pl.credit)}</span></div>}
+      <div className="tl"><span><b>Total received</b></span><span><b>{UGX(pl.total)}</b></span></div>
+      <p className="hint" data-testid="alloc-note">{pl.covered.length ? `Allocates across ${pl.label}. ` : ''}One consolidated rent receipt is issued{pl.dep > 0 ? ', plus a separate deposit receipt' : ''}. Next rent due {dueDate(u, pl.nextDue)}.</p>
+    </div>}
+    <p><button className="btn" disabled={!pl.ok} onClick={go}>{u.proof ? 'Confirm & Issue Official QR Receipt' : 'Issue Official QR Receipt'}</button></p>
   </>;
 }
 
@@ -162,12 +216,12 @@ export function DemandModal({ id }) {
   </>;
 }
 
-export function ProofModal({ method = 'MTN MoMo' }) {
+export function ProofModal({ method = 'MTN MoMo', po }) {
   const { s, mut, closeModal, say } = useApp();
   const [m, setM] = useState(method), [ref, setRef] = useState('MOMO-9928174');
   const go = () => {
     if (!ref.trim()) return say('Enter the transaction reference');
-    mut(d => { const x = getU(d, d.me); x.proof = true; x.proofRef = ref.trim(); x.proofMethod = m; const inv = d.invites.find(i => i.unit === x.id); if (inv) inv.status = 'proof'; });
+    mut(d => { const x = getU(d, d.me); x.proof = true; x.proofRef = ref.trim(); x.proofMethod = m; if (po) x.proofPo = po; const inv = d.invites.find(i => i.unit === x.id); if (inv) inv.status = 'proof'; });
     closeModal(); say('Sent. ' + s.brand.name + ' will confirm it');
   };
   return <>

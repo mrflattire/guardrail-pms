@@ -27,7 +27,7 @@ export function AuditLog() {
   const { s } = useApp();
   if (!s.gen) return <Empty />;
   const items = [
-    ...s.rec.slice(-6).reverse().map(r => `QR receipt ${r.no} issued · Unit ${r.unit} · ${UGX(r.amt)}`),
+    ...s.rec.slice(-6).reverse().map(r => r.kind === 'DEPOSIT' ? `Security deposit receipt ${r.no} issued · Unit ${r.unit} · ${UGX(r.amt)} (held by landlord, not rent)` : `QR receipt ${r.no} issued · Unit ${r.unit} · ${UGX(r.amt)}${r.months > 1 ? ' · ' + r.period : ''}`),
     ...s.tix.map(t => `Ticket #${t.id} · Unit ${t.unit} · ${t.title} · ${t.st}`),
     ...s.exp.slice(-4).map(e => `Expense logged · ${e.c} · ${UGX(e.amt)} · ${e.r ? 'receipt attached' : 'no receipt'} · ${e.by}`),
     ...s.hand.map(h => `${h.k} logged · ${h.n}`),
