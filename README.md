@@ -116,6 +116,23 @@ count a covered month toward the verified rent record only once its due date pas
 per-lease price schedule, wallet transaction and daily limits for large advances (ask the payment partner), and the tax treatment of advance rent
 (shown separately here; confirm with a tax advisor).
 
+## Leads and discovery interviews
+
+For showing partners who signed up and who can try the software once it is built.
+
+- **Capture lead** (demo bar, any screen): name, company, role, phone/WhatsApp, email, units, what caught their interest, notes and an "agreed to be contacted" tick.
+  It warns on a duplicate phone or email, and records the demo brand, persona and screen the lead was captured on.
+- **Leads tab** (Owner): the full list (nothing masked), "not yet exported" count, **Export CSV**, **Export JSON**, an optional "new since last export only" filter, per-lead delete (two clicks) and Clear all (type DELETE).
+- **Storage.** Leads live in their own `localStorage` key, `guardrail.leads.v1`, apart from the demo state. **New demo** (demo bar, with a confirm step) rebuilds the demo data and
+  brand and never touches leads. If the browser blocks storage the form still works, with a banner to export now. Storage is per browser and device: export at the end of each demo day.
+- **CSV** has a UTF-8 marker (Excel shows Ugandan names correctly), CRLF rows, escaped commas, quotes and line breaks, and a leading apostrophe on cells that start with `= + - @` (not phone numbers).
+  Files are named `leads-YYYY-MM-DD.csv` / `.json`.
+- **Discovery** (`src/lib/discovery.js`) has 14 questions drawn from both co-design forms (portfolio, current tracking, last-mile friction, service-charge method, shared-utility billing,
+  repair-fund verification, URA export and Rent Passport ratings, why software, WhatsApp/PDF, pricing, local feature wish, sample-sheet pilot, walkthrough).
+  Answers save onto the selected lead and every question is a column in the export (`q_portfolio`, `q_ura_export_1to5`, `q_pricing_preference`, …). Choice questions can have an "Other" box and a notes box.
+  Answers saved under a question that has since been removed go to a spare `q_other_saved_answers` column, never dropped. To add a question, add one entry to that file.
+  The form's "upload an Excel sample" is recorded as a yes/maybe/no pilot signal; the file itself is not stored (this demo only has browser storage), so collect the sheet by email or WhatsApp.
+
 ## Tests
 
 ```bash
@@ -129,8 +146,8 @@ edit control hidden, and shows a "Read-Only Remote Owner Audit" badge.
 
 ## Scope and placeholders
 
-Payments are **logged**, not processed: no gateway. QR codes, PDFs, photo uploads and
-the NIRA check are simulated. 
+Payments are **logged or simulated**, not processed: no gateway and no escrow. The security deposit is received by the landlord and only labelled and receipted separately here.
+QR codes, PDFs, photo uploads and the NIRA check are simulated.
 
 ## Where to go next
 

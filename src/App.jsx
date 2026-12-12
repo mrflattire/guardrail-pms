@@ -12,6 +12,8 @@ import ServiceCharge from './screens/ServiceCharge.jsx';
 import Maintenance from './screens/Maintenance.jsx';
 import Reports from './screens/Reports.jsx';
 import Discovery from './screens/Discovery.jsx';
+import Leads, { LeadForm } from './components/Leads.jsx';
+import { useState } from 'react';
 import Settings from './screens/Settings.jsx';
 import { Meters, WorkOrders, Handover } from './screens/Caretaker.jsx';
 import { Statement, ReportIssue, Notices } from './screens/Tenant.jsx';
@@ -20,13 +22,13 @@ import Sponsor from './screens/Sponsor.jsx';
 import { getU } from './lib/calc.js';
 import { Gallery, AuditLog } from './screens/Observer.jsx';
 
-const VIEWS = { onb: Onboarding, props: Properties, dash: Dashboard, ten: Tenants, bill: Billing, util: ServiceCharge, mnt: Maintenance, exp: Reports, disc: Discovery, set: Settings, meters: Meters, wo: WorkOrders, hand: Handover, pay: RentOrder, sp: Sponsor, stmt: Statement, report: ReportIssue, notice: Notices, gal: Gallery, audit: AuditLog };
+const VIEWS = { onb: Onboarding, props: Properties, dash: Dashboard, ten: Tenants, bill: Billing, util: ServiceCharge, mnt: Maintenance, exp: Reports, disc: Discovery, leads: Leads, set: Settings, meters: Meters, wo: WorkOrders, hand: Handover, pay: RentOrder, sp: Sponsor, stmt: Statement, report: ReportIssue, notice: Notices, gal: Gallery, audit: AuditLog };
 const ROLES = [['O', 'Owner / Manager'], ['C', 'Caretaker'], ['T', 'Tenant Portal'], ['D', 'Diaspora Observer'], ['S', 'Sponsor (guest)']];
 const PORTAL = { O: 'Owner workspace', C: 'Caretaker', T: 'Tenant portal', D: 'Remote owner view', S: 'Secure payment link' };
 const PERSONA = { O: 'David Musoke · Property Manager', C: 'Peter Kato · Site Caretaker', T: '', D: 'Dr. Denis Mukasa · London, UK', S: '' };
 
 export default function App() {
-  const { s, mut, say } = useApp();
+  const { s, mut, say, setModal, resetDemo } = useApp(), [confirmNew, setConfirmNew] = useState(false);
   const tabs = TABS[s.role], tab = tabs.some(t => t[0] === s.tab) ? s.tab : tabs[0][0], View = VIEWS[tab];
   const pick = r => mut(d => { d.role = r; d.tab = TABS[r][0][0]; if ((r === 'O' || r === 'T') && d.ob.step === 1) d.ob.who = r; });
   const me = getU(s, s.me), sp = s.delegations[s.delegations.length - 1], persona = s.role === 'T' ? (me && me.t ? `${me.t} · Unit ${me.id}` : 'Tenant') : s.role === 'S' ? (sp ? `${sp.name} · guest payer` : 'Guest payer') : PERSONA[s.role];
@@ -43,6 +45,10 @@ export default function App() {
             {cur === 'custom' && <option value="custom">Your brand</option>}
           </select></label>
         <button className="btn light sm" onClick={() => { mut(sample); say('Sample Kampala building loaded'); }}>Load Sample Kampala Building</button>
+        <button className="btn light sm" onClick={() => setModal(<LeadForm />)}>Capture lead</button>
+        {confirmNew
+          ? <span className="dbl">Reset the demo? Saved leads are kept. <button className="btn light sm" onClick={() => { resetDemo(); setConfirmNew(false); say('New demo ready. Leads are kept.'); }}>Yes, reset</button> <button className="btn light sm" onClick={() => setConfirmNew(false)}>Cancel</button></span>
+          : <button className="btn light sm" onClick={() => setConfirmNew(true)}>New demo</button>}
       </div></div>
       <header><div className="top">
         <BrandMark brand={s.brand} size={40} inv />

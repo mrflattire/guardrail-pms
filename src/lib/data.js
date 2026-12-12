@@ -3,7 +3,7 @@ import { loadBrand, DEMO_BRANDS, DEFAULT_BRAND } from './brand.js';
 export const NAMES = ['Grace Nakato','Brian Ssemakula','Ruth Auma','Peter Okello','Mary Nabirye','John Byaruhanga','Esther Namutebi','Moses Kigozi','Joan Atim','Ivan Ssentongo','Patience Kemigisha','Allan Mugisha','Doreen Nansubuga','Joseph Wasswa','Irene Tumusiime','Henry Lubega','Sharon Akello','Robert Kabuye','Lydia Nalwoga','Simon Opio','Harriet Nambi','Isaac Mwesigwa','Juliet Achieng','Fred Kyagulanyi'];
 
 export const TABS = {
-  O: [['onb','Sign up'],['props','Properties'],['dash','Dashboard'],['ten','Tenants'],['bill','Billing & Ledger'],['util','Service charge'],['mnt','Maintenance'],['exp','Reports'],['disc','Discovery'],['set','Settings']],
+  O: [['onb','Sign up'],['props','Properties'],['dash','Dashboard'],['ten','Tenants'],['bill','Billing & Ledger'],['util','Service charge'],['mnt','Maintenance'],['exp','Reports'],['disc','Discovery'],['leads','Leads'],['set','Settings']],
   D: [['dash','Overview'],['bill','Ledger'],['gal','Photos'],['audit','Audit log']],
   S: [['sp', 'Sponsor payment']],
   C: [['meters','Meter readings'],['wo','Work orders'],['hand','Visitors & handover']],
