@@ -131,12 +131,12 @@ describe('landlord records a lump sum', () => {
     const rc = document.querySelector('.docb').textContent; expect(rc).toMatch(/Nov 2026 – Jan 2027 \(3 months\)/); expect(rc).toMatch(/Prepaid credit/); expect(rc).toMatch(/UGX 100,000/);
   });
 
-  it('shows advance received and prepaid credit on the dashboard, keeps "collected" to this month, and flags it in the tax note', async () => {
+  it('shows advance received and prepaid credit on the dashboard, keeps "collected" to this month, and flags it in the cash-flow note', async () => {
     const user = await setup(); const col0 = screen.getByText('Collected this month').parentElement.querySelector('b').textContent;
     await user.click(screen.getByRole('button', { name: 'Billing & Ledger' }));
     const row = screen.getByText('B3').closest('tr'); await user.click(within(row).getByRole('button', { name: 'Record Payment' }));
     const amt = modal().getByLabelText('Amount received'); await user.clear(amt); await user.type(amt, '4150000'); await user.click(modal().getByRole('button', { name: 'Issue Official QR Receipt' })); await user.click(modal().getByRole('button', { name: 'Close' }));
-    expect(screen.getByTestId('tax-adv').textContent).toMatch(/2,700,000 was received in advance/);
+    expect(screen.getByTestId('adv-note').textContent).toMatch(/2,700,000 was received in advance/);
     expect(within(screen.getByText('B3').closest('tr')).getAllByText(/Prepaid credit: UGX 100,000/).length).toBe(1);
     expect(within(screen.getByText('B3').closest('tr')).getByText(/PAID IN ADVANCE · next due 01 Feb 2027/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Dashboard' }));

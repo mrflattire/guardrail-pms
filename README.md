@@ -58,7 +58,8 @@ State is one tree. Read it with `const { s, mut, say, setModal } = useApp()` and
 - One shared selector (`components/PropertyPicker.jsx`, pills up to 4 properties, a dropdown beyond that) drives the
   Dashboard, Tenants, Billing, Maintenance, Reports and Service charge. **+ Add property** on the dashboard opens the
   same form as the Properties tab.
-- The URA tax sidebar stays portfolio-wide on purpose (tax is on the owner's total rent). Statements follow the selection.
+- The Billing sidebar's owner net cash-flow summary stays portfolio-wide on purpose (it is the owner's total position). Statements follow the selection.
+  It shows annualized gross rent, recorded building costs, NOI and margin only. There is no tax calculation, and the app files nothing with URA or anyone else.
 - Service charge budgets are per property (`s.sc[pid]`). A new property starts with the standard 7 lines + sinking fund
   scaled to its size; commercial arcades default to the floor-area split.
 
@@ -96,7 +97,7 @@ All the rules live in `src/lib/rent.js` (pure functions, covered by `tests/rent.
   1, 6 and Custom months stay selectable. The deposit is editable but **capped at one month's rent** (Section 30(2)).
   A summary shows advance rent, deposit and **Total due at move-in** as separate lines.
 - **Deposit.** For now it goes **to the landlord** like any payment, clearly marked as the deposit, with its **own receipt** ("Security deposit receipt",
-  "not rent"). It is never counted in collected rent, NOI or the URA estimate. No escrow or holding in this demo.
+  "not rent"). It is never counted in collected rent or NOI. No escrow or holding in this demo.
 - **Advance covers all fixed lines**: rent + service charge + garbage. Variable NWSC water is never prepaid; every month still bills the meter.
 - **Rent schedule, not a flat rate.** `rentAt(u, period)` prices each month from the lease (months 1 to 12 at the lease rent, 13 to 24 after the 5% escalation).
   A payment sums the exact scheduled months it covers.
@@ -147,7 +148,8 @@ edit control hidden, and shows a "Read-Only Remote Owner Audit" badge.
 ## Scope and placeholders
 
 Payments are **logged or simulated**, not processed: no gateway and no escrow. The security deposit is received by the landlord and only labelled and receipted separately here.
-QR codes, PDFs, photo uploads and the NIRA check are simulated.
+QR codes, PDFs, photo uploads and the NIRA check are simulated. The regulatory deposit-custody footer from the white-label SoW is intentionally
+not here (deposits are not held in custody yet); build it as a fixed component outside the brand system when escrow is added.
 
 ## Where to go next
 

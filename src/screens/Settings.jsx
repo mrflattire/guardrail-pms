@@ -62,7 +62,6 @@ const Collection = () => { const { s, get, put } = useField(); return <>
     <Row l="Account name"><F k="an" /></Row><Row l="Account number"><F k="ac" /></Row><Row l="Branch"><F k="br" /></Row>
     <Row l="Mobile money merchant code" sub="Optional · MTN MoMo / Airtel"><F k="momo" /></Row>
     <h3>Business & tax details</h3><p className="hint">Printed on official Section 24 receipts.</p>
-    <Row l="Owner type" sub="Drives the URA tax estimate in Billing"><div className="pills">{[['individual','Individual Owner'],['company','Company (Ltd)']].map(([k, l]) => <Pill key={k} on={s.set.ent === k} onClick={() => put('ent', k)}>{l}</Pill>)}</div></Row>
     <Row l="Company / landlord name"><F k="co" /></Row><Row l="URSB registration no."><F k="ursb" /></Row><Row l="URA TIN"><F k="tin" /></Row>
     <Row l="VAT registered" sub="18% on commercial arcades"><div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}><span className={`badge ${get('vat') ? 'b-g' : 'b-n'}`}>{get('vat') ? 'ON' : 'OFF'}</span><Sw k="vat" /></div></Row>
     {get('vat') && <Row l="VAT number"><F k="vatn" ph="e.g. 1001234567" /></Row>}

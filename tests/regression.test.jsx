@@ -108,3 +108,57 @@ describe('move-out with money still held', () => {
     expect(screen.getByTestId('exit-A3').textContent).toMatch(/Prepaid through Jan 2027: refund per lease/);
   });
 });
+
+describe('Billing sidebar: owner net cash-flow summary', () => {
+  const sidebar = () => document.querySelector('aside.bs');
+  const open = async user => { await user.click(screen.getByRole('button', { name: 'Billing & Ledger' })); };
+
+  it('shows the four annualized lines, with NOI in bold green', async () => {
+    const user = await setup(); await open(user);
+    const card = screen.getByTestId('cashflow'); expect(within(card).getByText('Owner net cash-flow summary')).toBeTruthy();
+    expect(screen.getByTestId('cf-gross').textContent).toBe('UGX 310,800,000'); expect(screen.getByTestId('cf-costs').textContent).toBe('UGX 49,800,000');
+    expect(screen.getByTestId('cf-noi').textContent).toBe('UGX 261,000,000'); expect(screen.getByTestId('cf-margin').textContent).toBe('84.0%');
+    const noi = screen.getByTestId('cf-noi'); expect(noi.className).toContain('ok'); expect(noi.style.fontWeight).toBe('700');
+    ['Gross Rental Income (Annualized)', 'Recorded Building Costs', 'Net Operating Cash-Flow (NOI)', 'Net Operating Margin'].forEach(l => expect(within(card).getByText(l)).toBeTruthy());
+  });
+  it('has no tax calculation and no Individual / Company toggle', async () => {
+    const user = await setup(); await open(user); const side = within(sidebar());
+    expect(side.queryByText(/Individual Owner/)).toBeNull(); expect(side.queryByText(/Company \(Ltd\)/)).toBeNull(); expect(side.queryByText(/Indicative/)).toBeNull();
+    expect(side.queryByText(/rental tax/i)).toBeNull(); expect(side.queryByText(/12% ×/)).toBeNull(); expect(side.queryByText(/tax advisor|tax consultant|tax agent/i)).toBeNull();
+    expect(side.queryByText(/URA Fiscal Year/)).toBeNull();
+  });
+  it('the only URA mention in the sidebar is the privacy promise, with the exact wording', async () => {
+    const user = await setup(); await open(user);
+    expect(sidebar().textContent.match(/URA/g)).toHaveLength(1);
+    expect(screen.getByTestId('cf-privacy').textContent).toBe('Private owner ledger. Guardrail does not calculate, file, or share your financial records with URA or any third party—export clean statements anytime for your own private accountant.');
+  });
+  it('says Guardrail (the platform), not the white-label brand, in every brand', async () => {
+    const user = await setup(); await open(user); const sel = screen.getByLabelText('Switch Demo Brand');
+    await user.selectOptions(sel, sel.querySelectorAll('option')[1].value); await open(user);
+    expect(screen.getByTestId('cf-privacy').textContent).toMatch(/^Private owner ledger\. Guardrail does not calculate, file, or share/);
+  });
+  it('keeps the Generate financial statements and Share with accountant cards around it', async () => {
+    const user = await setup(); await open(user); const side = within(sidebar());
+    expect(side.getByRole('button', { name: 'Generate financial statements' })).toBeTruthy(); expect(side.getByText('Share with accountant')).toBeTruthy(); expect(side.getByRole('button', { name: 'Create read-only accountant link' })).toBeTruthy();
+    const heads = Array.from(sidebar().querySelectorAll('h3')).map(h => h.textContent); expect(heads).toEqual(['Financial statements', 'Owner net cash-flow summary', 'Share with accountant']);
+  });
+  it('follows the numbers: more rent collected moves the annualized figures and the margin', async () => {
+    const user = await setup(); await open(user);
+    const row = screen.getByText('B3').closest('tr'); await user.click(within(row).getByRole('button', { name: 'Record Payment' }));
+    const amt = modal().getByLabelText('Amount received'); await user.clear(amt); await user.type(amt, '1350000'); await user.click(modal().getByRole('button', { name: 'Issue Official QR Receipt' })); await user.click(modal().getByRole('button', { name: 'Close' }));
+    expect(screen.getByTestId('cf-gross').textContent).toBe('UGX ' + (310800000 + 1350000 * 12).toLocaleString('en-US'));
+    const g = 310800000 + 1350000 * 12, n = g - 49800000; expect(screen.getByTestId('cf-margin').textContent).toBe((n / g * 100).toFixed(1) + '%');
+  });
+  it('shows a dash for the margin on an empty building instead of dividing by zero', async () => {
+    const user = await setup(); await open(user); expect(screen.getByTestId('cf-margin').textContent).not.toMatch(/NaN|Infinity/);
+    const { cashFlow } = await import('../src/lib/calc.js'); const s = initialState(); expect(cashFlow(s).margin).toBeNull();
+  });
+  it('the receipt column in the building-costs table is labelled View Receipt and does not wrap', async () => {
+    const user = await setup(); await open(user);
+    const btn = screen.getAllByRole('button', { name: 'View Receipt' })[0]; expect(btn).toBeTruthy(); expect(screen.queryByRole('button', { name: /View Expense/ })).toBeNull();
+    expect(btn.closest('td').style.whiteSpace).toBe('nowrap'); await user.click(btn); expect(document.querySelector('.sheet')).toBeTruthy();
+  });
+  it('Settings no longer has an Owner type switch that drove the removed estimate', async () => {
+    const user = await setup(); await user.click(screen.getByRole('button', { name: 'Settings' })); expect(screen.queryByText('Owner type')).toBeNull(); expect(screen.queryByText(/Drives the URA tax estimate/)).toBeNull();
+  });
+});

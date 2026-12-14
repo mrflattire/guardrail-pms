@@ -54,10 +54,11 @@ export const scShare = (u, s) => scB(s, u.pid) * ratio(u, s) / 12;
 export const reconcile = (s, pid) => { const B = scB(s, pid), A = SCC.reduce((a, _, i) => a + scAct(i, s, pid), 0); return { B, A, v: B - A }; };
 
 // ---- URA rental tax (indicative) ----
-export const uraTax = s => {
-  const st = stats(s), G = st.col * 12, E = st.ox * 12, ind = s.set.ent === 'individual';
-  const base = ind ? Math.max(0, G - 2820000) : G - Math.min(E, G * 0.5);
-  return { st, G, E, N: G - E, ind, base, tax: Math.round(base * (ind ? 0.12 : 0.3)) };
+// Annualised owner cash flow: this month's collected rent and recorded building costs, times 12.
+// Advance rent received for later months is kept out of it (shown separately in stats().adv).
+export const cashFlow = s => {
+  const st = stats(s), G = st.col * 12, E = st.ox * 12, N = G - E;
+  return { st, G, E, N, margin: G > 0 ? N / G * 100 : null };
 };
 
 // ---- mutations (used inside mut(draft => ...)) ----

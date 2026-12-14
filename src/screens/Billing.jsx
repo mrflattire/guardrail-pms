@@ -1,7 +1,7 @@
 import { useApp } from '../store.jsx';
 import { PLATFORM } from '../config.js';
 import { portalHost } from '../lib/brand.js';
-import { UGX, tot, uraTax, curPf, inPf, unitsIn, expPid, garb, extra } from '../lib/calc.js';
+import { UGX, tot, cashFlow, curPf, inPf, unitsIn, expPid, garb, extra } from '../lib/calc.js';
 import PropertyPicker from '../components/PropertyPicker.jsx';
 import { Empty, StatusBadge, Pill, PayBadge } from '../components/ui.jsx';
 import { ReceiptModal, PayModal, InvoiceModal, LogExpenseModal, ExpensePhotoModal, MsgModal, DemandModal, FinModal } from '../components/modals.jsx';
@@ -21,25 +21,23 @@ function Arrears({ ro, pf }) {
   </>;
 }
 
-function TaxSidebar() {
-  const { s, mut, setModal } = useApp(); const t = uraTax(s), link = PLATFORM.domain.replace(/^/, 'app.') + '/audit/' + portalHost(s.brand).split('.')[0] + '-fy2627';
+function CashSidebar() {
+  const { s, mut, setModal } = useApp(); const c = cashFlow(s), link = PLATFORM.domain.replace(/^/, 'app.') + '/audit/' + portalHost(s.brand).split('.')[0] + '-fy2627';
   const copy = () => { try { navigator.clipboard?.writeText(link); } catch { /* clipboard may be blocked */ } mut(d => { d.acc = 2; }); };
   return <>
-    <div className="card"><h3 style={{ marginTop: 0 }}>Financial statements</h3><small className="hint">URA Fiscal Year: 1 Jul 2026 – 30 Jun 2027</small>
-      <p>Download a clean income and expense statement to share with your URA tax consultant, accountant, or bank.</p>
+    <div className="card"><h3 style={{ marginTop: 0 }}>Financial statements</h3><small className="hint">Financial year: 1 Jul 2026 – 30 Jun 2027</small>
+      <p>Download a clean income and expense statement to share with your accountant or bank.</p>
       <button className="btn" onClick={() => setModal(<FinModal />)}>Generate financial statements</button></div>
-    <div className="card"><h3 style={{ marginTop: 0 }}>URA rental tax summary (annualized)</h3>
-      <div className="pills">{[['individual', 'Individual Owner'], ['company', 'Company (Ltd)']].map(([k, l]) => <Pill key={k} on={s.set.ent === k} onClick={() => mut(d => { d.set.ent = k; })}>{l}</Pill>)}</div>
-      <p className="hint">Based on {UGX(t.st.col)} / mo collected × 12{s.props.length > 1 ? '. Tax is calculated on your whole portfolio, not one property.' : ''}</p>
-      <div className="tl"><span>Annual Gross Rental Income</span><span>{UGX(t.G)}</span></div>
-      <div className="tl"><span>Annual Building Expenses</span><span>{UGX(t.E)}</span></div>
-      <div className="tl"><span>Annual Net Rental Cashflow</span><span>{UGX(t.N)}</span></div>
-      <div className="tl" style={{ border: 0 }}><span><b>Indicative URA Rental Tax</b></span><span style={{ color: 'var(--accent-text)', fontSize: '1.05rem' }}>{UGX(t.tax)}</span></div>
-      <p className="hint">{t.ind ? `12% × (${UGX(t.G)} − UGX 2,820,000 exempt threshold) = 12% × ${UGX(t.base)}. URA taxes individual landlords on gross rent; expense tracking monitors true building cashflow.` : `30% × net rental income, with allowable expenses capped at 50% of gross rent = 30% × ${UGX(t.base)}.`}</p>
-      {t.st.adv > 0 && <p className="hint" data-testid="tax-adv">UGX {t.st.adv.toLocaleString('en-US')} was received in advance for later months ({t.st.advN} unit-months). It is shown separately and is not in this estimate, which uses regular monthly rent. Confirm the treatment with your tax advisor.</p>}
-      <p className="hint">Indicative URA rental tax estimate based on annualized ledger entries. Confirm final filing with your tax advisor.</p></div>
+    <div className="card" data-testid="cashflow"><h3 style={{ marginTop: 0 }}>Owner net cash-flow summary</h3>
+      <p className="hint">Annualized 12-month view: {UGX(c.st.col)} / mo collected × 12{s.props.length > 1 ? ', across your whole portfolio' : ''}</p>
+      <div className="tl"><span>Gross Rental Income (Annualized)</span><span data-testid="cf-gross">{UGX(c.G)}</span></div>
+      <div className="tl"><span>Recorded Building Costs</span><span data-testid="cf-costs">{UGX(c.E)}</span></div>
+      <div className="tl"><span><b>Net Operating Cash-Flow (NOI)</b></span><span className="ok" data-testid="cf-noi" style={{ fontWeight: 700, fontSize: '1.05rem' }}>{UGX(c.N)}</span></div>
+      <div className="tl" style={{ border: 0 }}><span>Net Operating Margin</span><span data-testid="cf-margin">{c.margin === null ? '–' : c.margin.toFixed(1) + '%'}</span></div>
+      {c.st.adv > 0 && <p className="hint" data-testid="adv-note">UGX {c.st.adv.toLocaleString('en-US')} was received in advance for later months ({c.st.advN} unit-months). It is shown separately and is not in this annualized view, which uses regular monthly rent.</p>}
+      <p className="hint" data-testid="cf-privacy">Private owner ledger. {PLATFORM.name} does not calculate, file, or share your financial records with URA or any third party—export clean statements anytime for your own private accountant.</p></div>
     <div className="card"><h3 style={{ marginTop: 0 }}>Share with accountant</h3>
-      <p>Give your external accountant or URA tax agent a secure, read-only link to this fiscal year’s rent roll, expense receipts, and Section 24 audit log.</p>
+      <p>Give your external accountant or auditor a secure, read-only link to this fiscal year’s rent roll, expense receipts, and Section 24 audit log.</p>
       {s.acc ? <><div className="fld"><input readOnly value={link} /></div><p><button className="btn alt sm" onClick={copy}>{s.acc === 2 ? 'Copied ✓' : 'Copy link'}</button></p></>
         : <button className="btn" onClick={() => mut(d => { d.acc = 1; })}>Create read-only accountant link</button>}</div>
   </>;
@@ -75,8 +73,8 @@ export default function Billing() {
         <h3>Building costs</h3>
         <div className="card scroll"><table>
           <thead><tr><th>Date</th><th>Category</th><th>Description</th><th className="num">Amount</th><th>Logged by</th><th></th></tr></thead>
-          <tbody>{xs.length ? xs.map(({ e, i }) => <tr key={i}><td>{e.d}</td><td>{e.c}</td><td>{e.n}</td><td className="num">{UGX(e.amt)}</td><td>{e.by}</td><td>{e.r ? <button className="btn alt sm" onClick={() => setModal(<ExpensePhotoModal i={i} />)}>View Expense Photo</button> : <span className="badge b-r">No receipt</span>}</td></tr>) : <tr><td colSpan="6">No matching records</td></tr>}</tbody></table></div></>}
+          <tbody>{xs.length ? xs.map(({ e, i }) => <tr key={i}><td>{e.d}</td><td>{e.c}</td><td>{e.n}</td><td className="num">{UGX(e.amt)}</td><td>{e.by}</td><td style={{ whiteSpace: 'nowrap' }}>{e.r ? <button className="btn alt sm" onClick={() => setModal(<ExpensePhotoModal i={i} />)}>View Receipt</button> : <span className="badge b-r">No receipt</span>}</td></tr>) : <tr><td colSpan="6">No matching records</td></tr>}</tbody></table></div></>}
       <Arrears ro={ro} pf={pf} />
-    </div>{!ro && <aside className="bs"><TaxSidebar /></aside>}</div>
+    </div>{!ro && <aside className="bs"><CashSidebar /></aside>}</div>
   </>;
 }

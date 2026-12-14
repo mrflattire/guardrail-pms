@@ -37,7 +37,7 @@ export const initialState = () => ({
   ob: { step: 1, who: 'O', email: '', phone: '', agree: false, nat: '', nin: '', alt: false, idtype: 'Passport', idfile: '', verified: false, vname: '', err: '', co: '' },
   sc: {},
   set: {
-    tab: 'profile', ent: 'company', fn: 'David', ln: 'Musoke', em: 'manager@kampalaheights.ug', ph: '+256 701 000 222',
+    tab: 'profile', fn: 'David', ln: 'Musoke', em: 'manager@kampalaheights.ug', ph: '+256 701 000 222',
     staff: [
       { n: 'David Musoke', r: 'Owner / MD', b: 'Full Access', c: 'b-g', p: 'Can see and change everything.' },
       { n: 'Peter Kato', r: 'Site Caretaker, Bukoto', b: 'Restricted', c: 'b-a', p: 'Can log water meters and maintenance photos only. Cannot edit or delete rent receipts.' },
